@@ -8,7 +8,6 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-from webdriver_manager.chrome import ChromeDriverManager
 
 from supabase_client import supabase
 
@@ -38,19 +37,27 @@ class DragonLinkScraper:
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
         options.add_argument("--disable-gpu")
+        options.add_argument("--disable-extensions")
 
-        # On Railway (Linux), use system Chromium installed via nixpacks
-        chromium_bin = shutil.which("chromium") or shutil.which("chromium-browser")
-        chromedriver_bin = shutil.which("chromedriver")
-
+        chromium_bin = (
+            os.environ.get("CHROME_BIN")
+            or shutil.which("chromium")
+            or shutil.which("chromium-browser")
+            or shutil.which("google-chrome")
+        )
         if chromium_bin:
             options.binary_location = chromium_bin
 
-        if chromedriver_bin:
-            service = Service(chromedriver_bin)
-        else:
-            service = Service(ChromeDriverManager().install())
+        chromedriver_bin = (
+            os.environ.get("CHROMEDRIVER_PATH")
+            or shutil.which("chromedriver")
+        )
+        if not chromedriver_bin:
+            raise RuntimeError(
+                "chromedriver not found. Set CHROMEDRIVER_PATH or install chromium-driver."
+            )
 
+        service = Service(chromedriver_bin)
         self.driver = webdriver.Chrome(service=service, options=options)
         self.base_url = "https://dragonlink.drexel.edu"
 
